@@ -15,4 +15,6 @@ See `registration-growth.md` for behavior, configuration, migrations, tests and 
 - `src/control-center/growth/growth-errors.ts`
 - `src/control-center/growth/growth.dto.ts`
 - `src/control-center/jitu-management.data-source.ts`
+- `src/control-center/tryout-catalog.ts`
+- `test/tryout-catalog.test.cjs`
 - `test/growth-admin.test.cjs`
