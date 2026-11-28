@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query, Req, UseGuards } from
 import { SessionGuard } from '../../auth/session.guard';
 import { AuthenticatedRequest } from '../../auth/authenticated-user';
 import { GrowthAdminService } from './growth-admin.service';
-import { GrowthConfigurationDto, GrowthQueueQuery, GrowthReviewDto } from './growth.dto';
+import { GrowthConfigurationDto, GrowthGlobalSettingsDto, GrowthQueueQuery, GrowthReviewDto } from './growth.dto';
 
 @Controller('team/control-center')
 @UseGuards(SessionGuard)
@@ -10,6 +10,10 @@ export class GrowthAdminController {
   constructor(private readonly growth: GrowthAdminService) {}
   @Get('tryout-growth/defaults')
   defaults(@Req() r: AuthenticatedRequest) { return this.growth.defaults(r.user.id); }
+  @Get('tryout-growth/settings')
+  settings(@Req() r: AuthenticatedRequest) { return this.growth.globalSettings(r.user.id); }
+  @Patch('tryout-growth/settings')
+  updateSettings(@Req() r: AuthenticatedRequest, @Body() body: GrowthGlobalSettingsDto) { return this.growth.updateGlobalSettings(r.user.id, body); }
   @Get('tryouts/:id/growth')
   config(@Req() r: AuthenticatedRequest, @Param('id') id: string) { return this.growth.configuration(r.user.id, id); }
   @Patch('tryouts/:id/growth')

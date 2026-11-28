@@ -2,7 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { Prisma } from '@prisma/client';
 import { TeamAccessService } from '../../team-access/team-access.service';
 import { JituPostgresManagementDataSource } from '../jitu-management.data-source';
-import { GrowthConfigurationDto, GrowthQueueQuery, GrowthReviewDto } from './growth.dto';
+import { GrowthConfigurationDto, GrowthGlobalSettingsDto, GrowthQueueQuery, GrowthReviewDto } from './growth.dto';
 import { rethrowGrowthError } from './growth-errors';
 
 @Injectable()
@@ -20,10 +20,16 @@ export class GrowthAdminService {
   async defaults(userId: string) {
     await this.administrator(userId);
     const rows = await this.query<{ config: Prisma.JsonObject }>(Prisma.sql`SELECT growth_defaults() AS config`);
-    const community = rows[0].config.community as Prisma.JsonObject;
-    const globalUrl = process.env.JITU_COMMUNITY_URL;
-    if (globalUrl && /^https:\/\/[^\s@]+$/.test(globalUrl)) community.url = globalUrl;
     return { config: rows[0].config, version: 0 };
+  }
+  async globalSettings(userId: string) {
+    await this.administrator(userId);
+    return (await this.query(Prisma.sql`SELECT "communityUrl",version,"updatedAt" FROM "TryoutGrowthSettings" WHERE id='global'`))[0];
+  }
+  async updateGlobalSettings(userId: string, input: GrowthGlobalSettingsDto) {
+    const actor = await this.administrator(userId);
+    return (await this.query<{ settings: Prisma.JsonObject }>(Prisma.sql`
+      SELECT growth_settings_update(${input.communityUrl.trim()},${input.version}::integer,${actor.id}) AS settings`))[0].settings;
   }
   async configuration(userId: string, id: string) {
     await this.administrator(userId);
@@ -46,7 +52,7 @@ export class GrowthAdminService {
     const search = `%${input.q?.trim() ?? ''}%`;
     const from = input.from ?? null, to = input.to ?? null;
     const where = Prisma.sql`v."tryoutId"=${id}
-      AND (u.name ILIKE ${search} OR u.email ILIKE ${search} OR v."instagramUsername" ILIKE ${search})
+      AND (u.name ILIKE ${search} OR u.email ILIKE ${search} OR v."contactDetails"->>'email' ILIKE ${search} OR v."instagramUsername" ILIKE ${search})
       AND (${from}::date IS NULL OR v."submittedAt">=(${from}::date::timestamp AT TIME ZONE 'Asia/Jakarta'))
       AND (${to}::date IS NULL OR v."submittedAt"<((${to}::date+1)::timestamp AT TIME ZONE 'Asia/Jakarta'))`;
     const counts = await this.query<{ total: number; pending: number; approved: number; rejected: number }>(Prisma.sql`
@@ -54,7 +60,7 @@ export class GrowthAdminService {
         count(*) FILTER(WHERE status='APPROVED')::int AS approved,count(*) FILTER(WHERE status='REJECTED')::int AS rejected
       FROM "TryoutRegistrationVerification" v JOIN "user" u ON u.id=v."userId" WHERE ${where}`);
     const items = await this.query(Prisma.sql`
-      SELECT v.id,v."userId",u.name,u.email,v."instagramUsername",v."submittedAt",v.status,v.version,v."approvalMethod",
+      SELECT v.id,v."userId",u.name,COALESCE(v."contactDetails"->>'email',u.email) AS email,v."contactDetails",v."instagramUsername",v."submittedAt",v.status,v.version,v."approvalMethod",
         (v."configSnapshot"->'items'->'story'->>'enabled')::boolean AS "storyEnabled",
         COALESCE((v."adminChecklist"->>'story')::boolean,false) AS "storyChecked"
       FROM "TryoutRegistrationVerification" v JOIN "user" u ON u.id=v."userId" WHERE ${where}
@@ -68,7 +74,8 @@ export class GrowthAdminService {
   async detail(userId: string, id: string, registrationId: string) {
     await this.administrator(userId);
     const rows = await this.query<{ registration: Prisma.JsonObject }>(Prisma.sql`
-      SELECT to_jsonb(v)||jsonb_build_object('name',u.name,'email',u.email) AS registration
+      SELECT to_jsonb(v)||jsonb_build_object('name',u.name,'email',COALESCE(v."contactDetails"->>'email',u.email),
+        'configSnapshot',jsonb_set(v."configSnapshot",'{community,url}',to_jsonb(growth_community_url()))) AS registration
       FROM "TryoutRegistrationVerification" v JOIN "user" u ON u.id=v."userId" WHERE v.id=${registrationId} AND v."tryoutId"=${id}`);
     if (!rows[0]) throw new NotFoundException('Pengajuan tidak ditemukan.');
     const history = await this.query(Prisma.sql`SELECT id,action,"actorId",before,after,"createdAt"

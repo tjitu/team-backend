@@ -21,6 +21,8 @@ test('Members and Affiliators cannot list submissions, change configuration, or 
   role=denied;
   await assert.rejects(service.list('caller','tryout',{}),/administrator/);
   await assert.rejects(service.configure('caller','tryout',{config:{},version:0}),/administrator/);
+  await assert.rejects(service.globalSettings('caller'),/administrator/);
+  await assert.rejects(service.updateGlobalSettings('caller',{communityUrl:'https://example.com/group',version:1}),/administrator/);
   await assert.rejects(service.review('caller','tryout','submission',{action:'APPROVE',version:1,checklist:confirmed}),/administrator/);
  }
  role='SYSTEM_ADMIN';
@@ -91,4 +93,15 @@ test('existing tryout create/edit persists growth atomically and a stale version
  assert.deepEqual(persisted,{title:'Edited draft',growthVersion:2});
  const history=(await db.pool.query('SELECT "actorId" FROM "TryoutVerificationHistory" WHERE "tryoutId"=$1',[created.id])).rows;
  assert.deepEqual(history,[{actorId:'trusted-admin'},{actorId:'trusted-admin'}]);
+});
+
+test('global community settings require fresh administration, validate URLs and reject stale updates',async()=>{
+ const before=await service.globalSettings('caller');
+ const changed=await service.updateGlobalSettings('caller',{communityUrl:'https://chat.whatsapp.com/GlobalChanged',version:before.version});
+ assert.equal(changed.version,before.version+1);assert.equal(changed.updatedBy,'real-admin');
+ assert.deepEqual(freshArgs,['caller',undefined,true]);
+ await assert.rejects(service.updateGlobalSettings('caller',{communityUrl:'javascript:alert(1)',version:changed.version}),/URL HTTPS/);
+ await assert.rejects(service.updateGlobalSettings('caller',{communityUrl:'https://example.com/stale',version:before.version}),/berubah/);
+ const f=await fixture(db.pool,{campaignUrl:''});
+ assert.equal((await service.configuration('caller',f.tryout)).config.community.url,'https://chat.whatsapp.com/GlobalChanged');
 });

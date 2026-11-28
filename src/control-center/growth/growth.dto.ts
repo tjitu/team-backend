@@ -5,6 +5,10 @@ export class GrowthConfigurationDto {
   @IsObject() config!: Record<string, unknown>;
   @IsInt() @Min(0) version!: number;
 }
+export class GrowthGlobalSettingsDto {
+  @IsString() @MaxLength(2048) communityUrl!: string;
+  @IsInt() @Min(1) version!: number;
+}
 export class GrowthQueueQuery {
   @IsIn(['PENDING_VERIFICATION','APPROVED','REJECTED']) @IsOptional() status?: string;
   @IsString() @MaxLength(120) @IsOptional() q?: string;

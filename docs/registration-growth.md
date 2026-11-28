@@ -1,26 +1,23 @@
-# Registration verification API
+# Registration growth administration
 
-Growth administration is integrated into the existing Control Center. `GrowthAdminService` reuses its Main PostgreSQL management connection. Every request checks fresh Team membership and permits only SYSTEM_OWNER/SYSTEM_ADMIN; Member and Affiliator are forbidden. Actor IDs from submitted JSON are ignored in favor of authenticated membership.
+The existing Control Center uses its Main DB management connection for Owner/Admin configuration and private registration review. Every growth request checks fresh Team membership. Member and Affiliator cannot read submissions, review, edit configuration or change the global link. Actor IDs always come from authenticated membership.
 
-Authenticated routes under `/api/team/control-center`:
+Routes under `/api/team/control-center`:
 
-- `GET /tryout-growth/defaults`
-- `GET/PATCH /tryouts/:id/growth`
-- `GET /tryouts/:id/growth/analytics`
-- `GET /tryouts/:id/registrations`
-- `GET /tryouts/:id/registrations/:registrationId`
-- `POST /tryouts/:id/registrations/:registrationId/review`
+- GET `/tryout-growth/defaults`
+- GET/PATCH `/tryout-growth/settings`: global communityUrl and revision.
+- GET/PATCH `/tryouts/:id/growth`
+- GET `/tryouts/:id/growth/analytics`
+- GET `/tryouts/:id/registrations`
+- GET `/tryouts/:id/registrations/:registrationId`
+- POST `/tryouts/:id/registrations/:registrationId/review`
 
-Queue query supports name/email/Instagram search, status, inclusive WIB from/to dates, pagination and Story-first priority; default ordering is oldest first. Counts and Instagram data are administrator-private. Review supports SAVE_PROGRESS, APPROVE, REJECT, multiple reasons and optional next pending ID. The shared Main DB functions validate required checks, retain snapshots/audit, serialize decisions and create scheduled NOT_STARTED attempts only after approval.
+New free registrations always require personal data and Instagram. Blank campaign means follow plus join community; a campaign enables its configured tasks, with follow mandatory. Configuration cannot disable this default flow or mandatory follow. Personal contact data is private and shown to administrators for review. Email search covers login and registration email. Queue status/WIB date filters, oldest-first ordering, optional Story priority, pagination, partial progress, decisions, reasons, next participant and audit remain supported.
 
-Existing tryout create/update accepts `growthConfig` and `growthVersion`. Configuration and tryout edits are one statement, with trusted administrator attribution and version conflict checking. Prisma 6 integer arguments to `growth_config_update` use explicit PostgreSQL casts.
+The global WhatsApp destination lives in Main `TryoutGrowthSettings`, with revision and trusted actor/time attribution. PATCH validates HTTPS and compare-and-swap revisions. Current URL is resolved for every tryout/default and pending detail; no per-tryout URL override or JITU_COMMUNITY_URL environment setting is used. The UI can save this global setting independently from the tryout form.
 
-## Deployment/configuration
+Deploy the seven Main DB growth migrations from jitu-backend first; no Team DB migration is needed. Existing server-only JITU_CONTROL_CENTER_DATABASE_URL must use a role permitted to access the private tables/functions. Never grant these operations to browser Supabase roles. Prisma 6 integer function arguments are explicitly cast.
 
-Apply the four `20261128*` growth SQL migrations from `jitu-backend` to the **Main** database first. There is no new Team DB migration. Keep `JITU_CONTROL_CENTER_DATABASE_URL` server-only, using a role permitted to call the privileged growth functions and access their tables. Browser Supabase roles cannot execute these functions.
+`npm run test:growth` builds and runs real Prisma 6/local PostgreSQL tests for fresh role authorization, configuration/URL validation and revisions, filters, partial progress, review concurrency, trusted actors, history, atomic tryout create/edit, and global link propagation/stale updates. Fixtures reject remote URLs and are supplied by adjacent jitu-backend or GROWTH_FIXTURE_ROOT. Existing auth/controller tests also cover adjacent behavior.
 
-Optional `JITU_COMMUNITY_URL` prefills the community URL for new tryout configuration. It must be HTTPS; it never enables the invitation automatically. A saved per-tryout URL overrides this initial default. No external notification/Instagram API credentials are required. Settings saved through Team take effect on the student website without redeployment; existing tryouts remain disabled until configured.
-
-`npm run test:growth` builds and runs 7 service integration cases using actual Prisma 6 with an isolated localhost Main schema. Tests cover guard metadata, Member/Affiliator denial, fresh authorization, URL/config revision validation, filters, partial save/approval/next, trusted actor, history, cross-tryout access and decision races. Use adjacent `jitu-backend/test/growth-fixture.cjs` or `GROWTH_FIXTURE_ROOT`. Remote database URLs are refused by the fixture. Existing Auth admin (4) and tryout controller (2) regression tests also pass; production build passes.
-
-Review is manual: private accounts/expired Stories never cause automatic rejection. Team shows time-sensitive Story work and preserves all review actions. Clicks/declarations are not verified membership/engagement. See Main backend documentation for database rollout and metrics, and `registration-growth-files.md` for modified files.
+Verification remains manual. Community membership and Instagram activity are not inferred from clicks/declarations. Story expiry never automatically rejects users. See Main backend documentation for data/migrations/analytics and `registration-growth-files.md` for source inventory.
