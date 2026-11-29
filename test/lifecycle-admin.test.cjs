@@ -90,3 +90,13 @@ test('input DTOs reject unsafe values before reaching the database',async()=>{
  assert.ok((await errors(PrizeQuery,{provider:'PAYPAL'})).includes('provider'));
  assert.deepEqual(await errors(LifecycleUpdateDto,{version:1,registrationOpensAt:null,communityUrl:null}),[]);
 });
+
+
+test('highlight settings accept integers 0-100 and keep administrator identity and revision checks',async()=>{
+ for(const count of [0,5,10,100])assert.deepEqual(await validate(plainToInstance(LifecycleUpdateDto,{version:1,leaderboardHighlightCount:count})),[]);
+ for(const count of [-1,101,1.5,'5'])assert.ok((await validate(plainToInstance(LifecycleUpdateDto,{version:1,leaderboardHighlightCount:count}))).some(e=>e.property==='leaderboardHighlightCount'));
+ const {service,calls,fresh}=harness('SYSTEM_ADMIN',()=>[{state:{leaderboardHighlightCount:5}}]);
+ const result=await service.update('caller','tryout',{version:7,leaderboardHighlightCount:5});
+ assert.equal(result.leaderboardHighlightCount,5);assert.deepEqual(fresh(),['caller',undefined,true]);
+ const payload=calls[0].values.find(v=>typeof v==='string'&&v.startsWith('{'));assert.deepEqual(JSON.parse(payload),{version:7,leaderboardHighlightCount:5});
+});

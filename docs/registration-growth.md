@@ -31,3 +31,7 @@ Owner/Admin can use **Hapus pendaftaran** from either the participant results ta
 `DELETE /api/team/control-center/tryouts/:id/participants/:userId/registration` requires either `attemptId` or `verificationId` plus `version` in the query. The server checks fresh active administration, locks the student and lifecycle, verifies the displayed revision and removes only that student's enrollment for that tryout. A stale row returns 409; a missing enrollment returns 404. Concurrent approval cannot recreate a successfully removed enrollment. Final ranking or prize records block removal with 409.
 
 The atomic transaction preserves verification history by detaching its live foreign key, and records the authenticated actor and a minimal previous-state snapshot in lifecycle/registration audit. Purchased unlocks, coin balance, payment journals, other participants and other tryouts are preserved. No database migration is required on the current Main DB schema. `npm run test:registration-removal` validates deletion, rollback, races and permissions against an isolated localhost database using the adjacent jitu-backend fixture.
+
+## Leaderboard highlights
+
+Siklus Tryout ? Leaderboard configures how many national top ranks are highlighted. Set 5 or 10, use another integer up to 100, or set 0 to disable. This setting does not enable prizes, change prize winners or alter rankings. It remains editable after final result publication and uses the existing revision/audit rules. Requires Main DB `20261130000100_leaderboard_highlight` before deploying the apps.

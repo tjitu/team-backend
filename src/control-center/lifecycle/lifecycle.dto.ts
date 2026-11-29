@@ -16,6 +16,7 @@ export class LifecycleUpdateDto {
   @IsBoolean() @IsOptional() coinEnabled?: boolean;
   @IsBoolean() @IsOptional() premiumEnabled?: boolean;
   @IsBoolean() @IsOptional() fullyFree?: boolean;
+  @IsInt() @Min(0) @Max(100) @IsOptional() leaderboardHighlightCount?: number;
   @IsDateString() @IsOptional() registrationOpensAt?: string | null;
   @IsDateString() @IsOptional() registrationClosesAt?: string | null;
   @IsDateString() @IsOptional() resultReleaseAt?: string | null;
