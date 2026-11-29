@@ -19,7 +19,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "bootstrap:owner": "node scripts/bootstrap-owner.cjs"
+    "bootstrap:owner": "node scripts/bootstrap-owner.cjs",
+    "test:registration-removal": "npm run build && node --test test/registration-removal.test.cjs test/registration-removal-controller.test.cjs test/tryout-participants.test.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",

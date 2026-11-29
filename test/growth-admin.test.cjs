@@ -103,5 +103,6 @@ test('global community settings require fresh administration, validate URLs and 
  await assert.rejects(service.updateGlobalSettings('caller',{communityUrl:'javascript:alert(1)',version:changed.version}),/URL HTTPS/);
  await assert.rejects(service.updateGlobalSettings('caller',{communityUrl:'https://example.com/stale',version:before.version}),/berubah/);
  const f=await fixture(db.pool,{campaignUrl:''});
- assert.equal((await service.configuration('caller',f.tryout)).config.community.url,'https://chat.whatsapp.com/GlobalChanged');
+ const effective=(await db.pool.query('SELECT lifecycle_state($1) s',[f.tryout])).rows[0].s;
+ assert.equal(effective.communityUrl,'https://chat.whatsapp.com/GlobalChanged');
 });

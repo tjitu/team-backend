@@ -13,14 +13,17 @@ import { GrowthAdminController } from './growth/growth-admin.controller';
 import { GrowthAdminService } from './growth/growth-admin.service';
 import { LifecycleAdminController } from './lifecycle/lifecycle-admin.controller';
 import { LifecycleAdminService } from './lifecycle/lifecycle-admin.service';
+import { RegistrationRemovalController } from './registration-removal.controller';
+import { RegistrationRemovalService } from './registration-removal.service';
 
 @Module({
   imports: [TeamAccessModule],
-  controllers: [ControlCenterController, TryoutsController, PublicArticlesController, GrowthAdminController, LifecycleAdminController],
+  controllers: [ControlCenterController, TryoutsController, PublicArticlesController, GrowthAdminController, LifecycleAdminController, RegistrationRemovalController],
   providers: [
     ControlCenterService,
     GrowthAdminService,
     LifecycleAdminService,
+    RegistrationRemovalService,
     AffiliateReferralService,
     VercelAnalyticsService,
     JituPaymentRevenueSource,
