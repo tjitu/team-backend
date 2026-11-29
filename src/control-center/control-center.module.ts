@@ -11,13 +11,16 @@ import { VercelAnalyticsService } from './vercel-analytics.service';
 import { AffiliateReferralService } from '../affiliate/affiliate-referral.service';
 import { GrowthAdminController } from './growth/growth-admin.controller';
 import { GrowthAdminService } from './growth/growth-admin.service';
+import { LifecycleAdminController } from './lifecycle/lifecycle-admin.controller';
+import { LifecycleAdminService } from './lifecycle/lifecycle-admin.service';
 
 @Module({
   imports: [TeamAccessModule],
-  controllers: [ControlCenterController, TryoutsController, PublicArticlesController, GrowthAdminController],
+  controllers: [ControlCenterController, TryoutsController, PublicArticlesController, GrowthAdminController, LifecycleAdminController],
   providers: [
     ControlCenterService,
     GrowthAdminService,
+    LifecycleAdminService,
     AffiliateReferralService,
     VercelAnalyticsService,
     JituPaymentRevenueSource,

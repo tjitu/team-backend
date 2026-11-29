@@ -60,7 +60,7 @@ export class GrowthAdminService {
         count(*) FILTER(WHERE status='APPROVED')::int AS approved,count(*) FILTER(WHERE status='REJECTED')::int AS rejected
       FROM "TryoutRegistrationVerification" v JOIN "user" u ON u.id=v."userId" WHERE ${where}`);
     const items = await this.query(Prisma.sql`
-      SELECT v.id,v."userId",u.name,COALESCE(v."contactDetails"->>'email',u.email) AS email,v."contactDetails",v."instagramUsername",v."submittedAt",v.status,v.version,v."approvalMethod",
+      SELECT v.id,v."userId",u.name,COALESCE(v."contactDetails"->>'email',u.email) AS email,v."contactDetails",v."instagramUsername",v."submittedAt",v.status,v.version,v."approvalMethod",'FREE' AS "registrationMethod",v."verifiedAt",
         (v."configSnapshot"->'items'->'story'->>'enabled')::boolean AS "storyEnabled",
         COALESCE((v."adminChecklist"->>'story')::boolean,false) AS "storyChecked"
       FROM "TryoutRegistrationVerification" v JOIN "user" u ON u.id=v."userId" WHERE ${where}
@@ -75,7 +75,7 @@ export class GrowthAdminService {
     await this.administrator(userId);
     const rows = await this.query<{ registration: Prisma.JsonObject }>(Prisma.sql`
       SELECT to_jsonb(v)||jsonb_build_object('name',u.name,'email',COALESCE(v."contactDetails"->>'email',u.email),
-        'configSnapshot',jsonb_set(v."configSnapshot",'{community,url}',to_jsonb(growth_community_url()))) AS registration
+        'configSnapshot',v."configSnapshot",'registrationMethod',(SELECT r.method FROM "TryoutRegistration" r WHERE r."tryoutId"=v."tryoutId" AND r."userId"=v."userId")) AS registration
       FROM "TryoutRegistrationVerification" v JOIN "user" u ON u.id=v."userId" WHERE v.id=${registrationId} AND v."tryoutId"=${id}`);
     if (!rows[0]) throw new NotFoundException('Pengajuan tidak ditemukan.');
     const history = await this.query(Prisma.sql`SELECT id,action,"actorId",before,after,"createdAt"
