@@ -61,13 +61,13 @@ export class GrowthAdminService {
       FROM "TryoutRegistrationVerification" v JOIN "user" u ON u.id=v."userId" WHERE ${where}`);
     const items = await this.query(Prisma.sql`
       SELECT v.id,v."userId",u.name,COALESCE(v."contactDetails"->>'email',u.email) AS email,v."contactDetails",v."instagramUsername",v."submittedAt",v.status,v.version,v."approvalMethod",'FREE' AS "registrationMethod",v."verifiedAt",
-        (v."configSnapshot"->'items'->'story'->>'enabled')::boolean AS "storyEnabled",
-        COALESCE((v."adminChecklist"->>'story')::boolean,false) AS "storyChecked"
+        (v."configSnapshot"->'items'->'repost'->>'enabled')::boolean AS "repostEnabled",
+        COALESCE((v."adminChecklist"->>'repost')::boolean,false) AS "repostChecked"
       FROM "TryoutRegistrationVerification" v JOIN "user" u ON u.id=v."userId" WHERE ${where}
         AND (${input.status ?? null}::text IS NULL OR v.status=${input.status ?? null})
-      ORDER BY CASE WHEN ${input.storyPriority === 'true'} AND v.status='PENDING_VERIFICATION'
-        AND (v."configSnapshot"->'items'->'story'->>'enabled')::boolean
-        AND NOT COALESCE((v."adminChecklist"->>'story')::boolean,false) THEN 0 ELSE 1 END,
+      ORDER BY CASE WHEN ${(input.repostPriority ?? input.storyPriority) === 'true'} AND v.status='PENDING_VERIFICATION'
+        AND (v."configSnapshot"->'items'->'repost'->>'enabled')::boolean
+        AND NOT COALESCE((v."adminChecklist"->>'repost')::boolean,false) THEN 0 ELSE 1 END,
         v."submittedAt",v.id LIMIT ${input.limit ?? 50} OFFSET ${(input.page ?? 0) * (input.limit ?? 50)}`);
     return { items, summary: counts[0], page: input.page ?? 0, limit: input.limit ?? 50 };
   }

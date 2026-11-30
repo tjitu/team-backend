@@ -14,6 +14,7 @@ export class GrowthQueueQuery {
   @IsString() @MaxLength(120) @IsOptional() q?: string;
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsOptional() from?: string;
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsOptional() to?: string;
+  @IsIn(['true','false']) @IsOptional() repostPriority?: string;
   @IsIn(['true','false']) @IsOptional() storyPriority?: string;
   @Type(() => Number) @IsInt() @Min(0) @IsOptional() page?: number;
   @Type(() => Number) @IsInt() @Min(1) @Max(100) @IsOptional() limit?: number;

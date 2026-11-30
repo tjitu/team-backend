@@ -1,5 +1,14 @@
 # Registration growth administration
 
+## Current campaign requirement
+
+?Like dan repost campaign? replaces Instagram Story sharing and mention. Follow and the configured Like/tag task remain available. Participant `checklist.repost` attests to both liking and reposting the campaign. Administrators independently confirm Like and Repost; a Like check is required if either enabled task requires it, and is shown once. The mention control, requirement and rejection option are retired.
+
+The shared config uses `items.repost`; disabled legacy `items.story` and `mentionRequired=false` are retained only for older clients. They never grant repost eligibility. Existing pending Story attestations/checks are not converted into evidence: the transition clears the changed action, increments revisions and archives the original state. Approved participants retain their access and original history. Existing per-tryout enabled/required choices carry over to the replacement action.
+
+Apply Main DB `20261130000200_campaign_repost_config`, `20261130000300_campaign_repost_rules`, then `20261130000400_campaign_repost_transition` in **one PostgreSQL transaction**, before deploying the applications. These replace shared functions and normalize private configuration; use reviewed SQL on the current unbaselined database, not Prisma reset/deploy. `jitu-backend/test/campaign-repost.test.cjs` covers the old-to-new transition and independent verification; student and Team growth tests cover the visible controls and registration flow.
+
+
 The existing Control Center uses its Main DB management connection for Owner/Admin configuration and private registration review. Every growth request checks fresh Team membership. Member and Affiliator cannot read submissions, review, edit configuration or change the global link. Actor IDs always come from authenticated membership.
 
 Routes under `/api/team/control-center`:
