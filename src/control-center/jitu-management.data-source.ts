@@ -134,6 +134,25 @@ function labelForPath(path: string): string {
   return path;
 }
 
+/**
+ * Asks jitu-backend to auto-submit IN_PROGRESS attempts of the given tryouts (their scheduledEnd has passed).
+ * Needs JITU_BACKEND_URL (e.g. https://…/api) and EXAM_SWEEP_SECRET; does nothing when they are not set.
+ */
+async function triggerExpiredAttemptSweep(tryOutIds: string[]): Promise<void> {
+  const base = (process.env.JITU_BACKEND_URL || '').replace(/\/$/, '');
+  const secret = process.env.EXAM_SWEEP_SECRET;
+  if (!base || !secret) return;
+  await Promise.all(
+    tryOutIds.slice(0, 5).map((id) =>
+      fetch(`${base}/exam/sweep-expired?tryOutId=${encodeURIComponent(id)}`, {
+        method: 'POST',
+        headers: { 'x-sweep-secret': secret },
+        signal: AbortSignal.timeout(20_000),
+      }).catch(() => undefined),
+    ),
+  );
+}
+
 export interface JituManagementDataSource {
   getOverview?(): Promise<unknown>;
   invalidateOverview?(): void;
@@ -971,7 +990,8 @@ export class JituPostgresManagementDataSource implements JituManagementDataSourc
     curationStatus: string | null | undefined,
     isPublic: boolean | null | undefined,
     scheduledStart: Date | string | null | undefined,
-  ): 'DRAFT' | 'PUBLIC' | 'LIVE' {
+    scheduledEnd?: Date | string | null | undefined,
+  ): 'DRAFT' | 'PUBLIC' | 'LIVE' | 'FINISHED' {
     const normalized = String(curationStatus || 'DRAFT').toUpperCase().trim();
     if (normalized !== 'PUBLISHED' || !isPublic) {
       return 'DRAFT';
@@ -979,20 +999,35 @@ export class JituPostgresManagementDataSource implements JituManagementDataSourc
     if (scheduledStart && new Date(scheduledStart).getTime() > Date.now()) {
       return 'PUBLIC';
     }
+    // Past the scheduled end the tryout is over, regardless of what the curation status says.
+    if (scheduledEnd && new Date(scheduledEnd).getTime() < Date.now()) {
+      return 'FINISHED';
+    }
     return 'LIVE';
   }
 
   async listTryouts() {
     await this.ensureLifecycleSchema();
     const rows = await listTryoutCatalog(statement => this.query(statement));
-    return rows.map((row) => ({
-      ...row,
-      lifecycleStatus: this.computeTryoutLifecycleStatus(
+    const finishedIds: string[] = [];
+    const items = rows.map((row) => {
+      const endAt = row.scheduledEnd as Date | string | null | undefined;
+      const lifecycleStatus = this.computeTryoutLifecycleStatus(
         row.curationStatus,
         row.isPublic,
         row.scheduledStart,
-      ),
-    }));
+        endAt,
+      );
+      // Recently ended tryouts may still have attempts that never submitted; ask the exam backend to finish them.
+      if (lifecycleStatus === 'FINISHED' && endAt && Date.now() - new Date(endAt).getTime() < 14 * 24 * 3600 * 1000) {
+        finishedIds.push(String(row.id));
+      }
+      return { ...row, lifecycleStatus };
+    });
+    if (finishedIds.length) {
+      void triggerExpiredAttemptSweep(finishedIds).catch(() => undefined);
+    }
+    return items;
   }
 
   async createTryout(input: Required<Pick<TryoutInput, 'title' | 'solutionPrice' | 'scheduledStart' | 'scheduledEnd'>> & TryoutInput) {
@@ -1100,6 +1135,7 @@ export class JituPostgresManagementDataSource implements JituManagementDataSourc
             updated.curationStatus,
             updated.isPublic,
             updated.scheduledStart,
+            updated.scheduledEnd as Date | string | null | undefined,
           ),
         }
       : null;
@@ -3634,6 +3670,7 @@ export class JituPostgresManagementDataSource implements JituManagementDataSourc
           tryout.curationStatus,
           tryout.isPublic,
           tryout.scheduledStart,
+          tryout.scheduledEnd,
         ),
         questionsReleased: Boolean(
           tryout.questionsReleased &&
@@ -3996,6 +4033,7 @@ export class JituPostgresManagementDataSource implements JituManagementDataSourc
             updated.curationStatus,
             updated.isPublic,
             updated.scheduledStart,
+            updated.scheduledEnd,
           ),
           questionCount,
         }
