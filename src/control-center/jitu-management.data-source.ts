@@ -153,6 +153,7 @@ export interface JituManagementDataSource {
   listPayments(status?: string, search?: string): Promise<unknown>;
   getPaymentsSummary(): Promise<unknown>;
   listHiringApplications(search?: string): Promise<unknown>;
+  getNotificationCounts?(): Promise<{ pendingVerifications: number; pendingHiring: number }>;
   updateHiringApplication(id: string, input: HiringApplicationInput): Promise<unknown | null>;
   listArticles(search?: string, status?: string): Promise<unknown>;
   getArticle(id: string): Promise<unknown | null>;
@@ -1722,6 +1723,23 @@ export class JituPostgresManagementDataSource implements JituManagementDataSourc
       declinedPayments: Number(aggregate?.declinedPayments ?? 0),
       monthlyRevenue,
     };
+  }
+
+  /** Counts that need an admin's action now: registrations waiting verification and new job applications. */
+  async getNotificationCounts() {
+    const rows = await this.query<Array<{ pendingVerifications: number; pendingHiring: number }>>(Prisma.sql`
+      SELECT
+        (
+          SELECT COUNT(*)::int
+          FROM public."TryoutRegistrationVerification" v
+          JOIN public."user" u ON u.id = v."userId"
+          WHERE v.status = 'PENDING_VERIFICATION' AND COALESCE(u."isSandbox", false) = false
+        ) AS "pendingVerifications",
+        (
+          SELECT COUNT(*)::int FROM public.hiring_applications WHERE status = 'SUBMITTED'
+        ) AS "pendingHiring"
+    `);
+    return rows[0] ?? { pendingVerifications: 0, pendingHiring: 0 };
   }
 
   async listHiringApplications(search = '') {

@@ -179,6 +179,11 @@ export class ControlCenterController {
     return this.controlCenter.deleteUser(request.user.id, id);
   }
 
+  @Get('notifications/counts')
+  getNotificationCounts(@Req() request: AuthenticatedRequest) {
+    return this.controlCenter.getNotificationCounts(request.user.id);
+  }
+
   @Get('careers/applications')
   getCareerApplications(@Req() request: AuthenticatedRequest, @Query('search') search?: string) {
     return this.controlCenter.listHiringApplications(request.user.id, search);

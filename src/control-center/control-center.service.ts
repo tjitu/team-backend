@@ -126,6 +126,17 @@ export class ControlCenterService {
     return { summary, payments };
   }
 
+  async getNotificationCounts(userId: string) {
+    const member = await this.teamAccess.getActiveMember(userId);
+    if (member.role !== 'SYSTEM_OWNER' && member.role !== 'SYSTEM_ADMIN') {
+      return { pendingVerifications: 0, pendingHiring: 0 };
+    }
+    if (!this.jituManagement.getNotificationCounts) {
+      return { pendingVerifications: 0, pendingHiring: 0 };
+    }
+    return this.jituManagement.getNotificationCounts();
+  }
+
   async listHiringApplications(userId: string, search = '') {
     await this.requireAdministrator(userId);
     return this.jituManagement.listHiringApplications(search);
