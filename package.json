@@ -7,6 +7,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "test:ranking-export": "npm run build && node --test test/ranking-export.test.cjs",
     "test:growth": "npm run build && node --test test/growth-admin.test.cjs",
     "test:lifecycle": "npm run build && node --test test/lifecycle-admin.test.cjs",
     "test:affiliate": "npm run build && node --test test/affiliate-services.test.cjs test/admin-auth-provider.test.cjs",
@@ -30,6 +31,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
     "dotenv": "^16.5.0",
+    "fflate": "^0.8.3",
     "nodemailer": "^7.0.10",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"

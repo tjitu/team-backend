@@ -63,4 +63,6 @@ team-backend/
 
 * **Leaderboard highlights**: `LifecycleUpdateDto.leaderboardHighlightCount` accepts integers 0-100 through the existing administrator-only lifecycle PATCH. Shared Main DB migration `20261130000100_leaderboard_highlight` persists the independent presentation setting with optimistic versions and audit; it remains editable after results are finalized.
 
+* **Top ranking ZIP**: `ranking-export/` exposes administrator-only `GET /team/control-center/tryouts/:id/top-ranking/export`. A single snapshot reads the saved highlight count, release state and canonical `lifecycle_ranking`. Archives contain CSV/JSON, per-participant text and profile photos (bounded downloads from approved image providers); missing photos are recorded. No contact or payout data is exported. See `docs/top-ranking-export.md`.
+
 * **Campaign repost requirement**: Registration queue exposes `repostEnabled`/`repostChecked` and `repostPriority`; the retired `storyPriority` query is accepted for compatibility only. Shared PostgreSQL review requires independently checked Like and Repost, with no mention requirement.

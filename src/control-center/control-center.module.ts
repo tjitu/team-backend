@@ -15,15 +15,18 @@ import { LifecycleAdminController } from './lifecycle/lifecycle-admin.controller
 import { LifecycleAdminService } from './lifecycle/lifecycle-admin.service';
 import { RegistrationRemovalController } from './registration-removal.controller';
 import { RegistrationRemovalService } from './registration-removal.service';
+import { RankingExportController } from './ranking-export/ranking-export.controller';
+import { RankingExportService } from './ranking-export/ranking-export.service';
 
 @Module({
   imports: [TeamAccessModule],
-  controllers: [ControlCenterController, TryoutsController, PublicArticlesController, GrowthAdminController, LifecycleAdminController, RegistrationRemovalController],
+  controllers: [ControlCenterController, TryoutsController, PublicArticlesController, GrowthAdminController, LifecycleAdminController, RegistrationRemovalController, RankingExportController],
   providers: [
     ControlCenterService,
     GrowthAdminService,
     LifecycleAdminService,
     RegistrationRemovalService,
+    RankingExportService,
     AffiliateReferralService,
     VercelAnalyticsService,
     JituPaymentRevenueSource,
